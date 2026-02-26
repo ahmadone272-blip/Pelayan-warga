@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Pelayanan Kelurahan SMPN 3 Medan</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root { --primary: #0f172a; --accent: #3b82f6; --bg: #f8fafc; }
+        * { box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg); padding: 20px; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 15px; shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; }
+        .btn-primary { background: var(--accent); color: white; border: none; padding: 15px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        .btn-primary:disabled { background: #ccc; }
+        .grid-layanan { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .card { border: 1px solid #ddd; padding: 15px; border-radius: 8px; text-align: center; cursor: pointer; }
+        .card.selected { border-color: var(--accent); background: #eff6ff; }
+        footer { text-align: center; margin-top: 30px; font-size: 12px; color: #888; }
+        #loading { display: none; color: var(--accent); font-weight: bold; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h2 style="margin:0">E-PELAYANAN</h2>
+        <small>Kelurahan SMPN 3 Medan - 2026</small>
+    </header>
+
+    <div id="form-pendaftaran">
+        <div class="input-group">
+            <label>Nama Lengkap</label>
+            <input type="text" id="nama" placeholder="Masukkan nama sesuai KTP">
+        </div>
+        <div class="input-group">
+            <label>NIK</label>
+            <input type="number" id="nik" placeholder="16 digit NIK">
+        </div>
+        <div class="input-group">
+            <label>WhatsApp</label>
+            <input type="tel" id="wa" placeholder="08xxxx">
+        </div>
+        <div class="input-group">
+            <label>Kepala Lingkungan</label>
+            <select id="kepling">
+                <option value="">-- Pilih Kepling --</option>
+                <option value="Lingk I - Ahmad">Lingkungan I - Ahmad</option>
+                <option value="Lingk II - Siti">Lingkungan II - Siti</option>
+            </select>
+        </div>
+
+        <label>Pilih Layanan</label>
+        <div class="grid-layanan">
+            <div class="card" onclick="setLayanan('SK Domisili', this)">SK Domisili</div>
+            <div class="card" onclick="setLayanan('SKTM', this)">SKTM</div>
+            <div class="card" onclick="setLayanan('SK Usaha', this)">SK Usaha</div>
+            <div class="card" onclick="setLayanan('Akta Lahir', this)">Akta Lahir</div>
+        </div>
+
+        <div id="loading">Sedang mengirim data...</div>
+        <button class="btn-primary" id="btnSubmit" onclick="kirimData()">DAFTAR SEKARANG</button>
+    </div>
+
+    <footer>Kelurahan SMPN 3 Medan &copy; 2026</footer>
+</div>
+
+<script>
+    let layananTerpilih = "";
+    // GANTI URL DI BAWAH INI DENGAN URL WEB APP ANDA
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxM_Jnglf6FJ501dL9w7uR4eXsU5HuvpIEq6CPKk0nugVeKsZTXIk_EPvIxizBA_l8R9A/exec";
+
+    function setLayanan(val, el) {
+        layananTerpilih = val;
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+
+    async function kirimData() {
+        const nama = document.getElementById('nama').value;
+        const nik = document.getElementById('nik').value;
+        const wa = document.getElementById('wa').value;
+        const kepling = document.getElementById('kepling').value;
+
+        if(!nama || !nik || !layananTerpilih) return alert("Mohon lengkapi data!");
+
+        const data = {
+            id: "REG-" + Math.floor(1000 + Math.random() * 9000),
+            tgl: new Date().toLocaleString('id-ID'),
+            nama: nama,
+            nik: nik,
+            wa: wa,
+            kepling: kepling,
+            layanan: layananTerpilih
+        };
+
+        document.getElementById('btnSubmit').disabled = true;
+        document.getElementById('loading').style.display = 'block';
+
+        try {
+            await fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify(data)
+            });
+            
+            cetakKartu(data);
+            alert("Pendaftaran Berhasil! Data sudah masuk ke Kelurahan.");
+            location.reload();
+        } catch (error) {
+            console.error(error);
+            alert("Gagal mengirim data. Pastikan URL Script benar!");
+        }
+    }
+
+    function cetakKartu(data) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'l', unit: 'mm', format: [90, 60] });
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, 90, 15, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(10);
+        doc.text("BUKTI PENDAFTARAN", 45, 10, { align: "center" });
+        doc.setTextColor(40);
+        doc.setFontSize(8);
+        doc.text("No Reg: " + data.id, 5, 25);
+        doc.text("Nama  : " + data.nama, 5, 32);
+        doc.text("Layanan: " + data.layanan, 5, 39);
+        doc.text("Tgl   : " + data.tgl, 5, 46);
+        doc.save(`Bukti_${data.nama}.pdf`);
+    }
+</script>
+</body>
+</html>
